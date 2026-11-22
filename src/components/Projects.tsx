@@ -16,7 +16,7 @@ const projects = [
 function Projects() {
   return (
     <section
-      className="content-section projects"
+      className="content-section projects reveal-section"
       id="projects"
       aria-labelledby="project-title"
     >

@@ -1,6 +1,10 @@
 function Hero() {
   return (
-    <section className="hero" aria-labelledby="hero-title">
+    <section
+      className="hero reveal-section"
+      id="intro"
+      aria-labelledby="hero-title"
+    >
       <p className="hero-kicker">基本信息</p>
       <h1 id="hero-title">虚拟人（XuNR）</h1>
       <p className="hero-summary">

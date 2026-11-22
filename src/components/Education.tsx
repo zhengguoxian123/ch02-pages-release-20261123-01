@@ -15,7 +15,11 @@ const education = [
 
 function Education() {
   return (
-    <section className="content-section" aria-labelledby="education-title">
+    <section
+      className="content-section reveal-section"
+      id="education"
+      aria-labelledby="education-title"
+    >
       <div className="section-heading">
         <p className="section-kicker">Learning</p>
         <h2 id="education-title">教育</h2>

@@ -21,7 +21,11 @@ const experience = [
 
 function Experience() {
   return (
-    <section className="content-section" aria-labelledby="experience-title">
+    <section
+      className="content-section reveal-section"
+      id="experience"
+      aria-labelledby="experience-title"
+    >
       <div className="section-heading">
         <p className="section-kicker">Experience</p>
         <h2 id="experience-title">工作经历</h2>
