@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import AvoidGame from './components/AvoidGame'
 import Hero from './components/Hero'
 import Education from './components/Education'
 import Experience from './components/Experience'
@@ -11,6 +12,7 @@ const navigationItems = [
   { id: 'experience', label: '工作经历' },
   { id: 'projects', label: '项目与开源' },
   { id: 'memory', label: '记忆翻牌' },
+  { id: 'avoid', label: '躲避游戏' },
 ] as const
 
 function App() {
@@ -83,6 +85,7 @@ function App() {
           <Experience />
           <Projects />
           <MemoryGame />
+          <AvoidGame />
         </main>
 
         <footer className="site-footer">
