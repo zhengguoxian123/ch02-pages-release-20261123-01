@@ -278,7 +278,7 @@ export function createGameSound(options = {}) {
     return nextEnabled
   }
 
-  function bindUnlock(target = globalThis.window) {
+  function bindUnlock(target: EventTarget | null = globalThis.window) {
     if (!target?.addEventListener) {
       return () => {}
     }

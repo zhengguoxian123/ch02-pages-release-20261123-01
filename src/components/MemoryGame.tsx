@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createGameSound } from '../game-sound'
 
 type CardSymbol = {
   name: string
@@ -54,6 +55,8 @@ function formatTime(totalSeconds: number) {
 }
 
 function MemoryGame() {
+  const sectionRef = useRef<HTMLElement>(null)
+  const soundRef = useRef<ReturnType<typeof createGameSound> | null>(null)
   const [cards, setCards] = useState<MemoryCard[]>(createDeck)
   const [flippedCards, setFlippedCards] = useState<number[]>([])
   const [matchedPairs, setMatchedPairs] = useState<Set<string>>(() => new Set())
@@ -61,6 +64,8 @@ function MemoryGame() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [isRunning, setIsRunning] = useState(false)
   const [hasStarted, setHasStarted] = useState(false)
+  const [soundEnabled, setSoundEnabled] = useState(true)
+  const [soundSupported, setSoundSupported] = useState(true)
 
   const isWon = matchedPairs.size === cardSymbols.length
 
@@ -75,6 +80,35 @@ function MemoryGame() {
 
     return () => window.clearInterval(timer)
   }, [isRunning, isWon])
+
+  useEffect(() => {
+    const sound = createGameSound({
+      baseUrl: new URL('assets/sounds/', document.baseURI),
+      volume: 0.62,
+      storageKey: 'memory-game-sound-enabled',
+      throttleMs: {
+        select: 80,
+        success: 100,
+        error: 180,
+        complete: 700,
+      },
+    })
+
+    soundRef.current = sound
+    setSoundEnabled(sound.enabled)
+    setSoundSupported(sound.supported)
+
+    const cleanupUnlock = sound.bindUnlock(sectionRef.current ?? undefined)
+    void sound.preload()
+
+    return () => {
+      cleanupUnlock()
+      sound.destroy()
+      if (soundRef.current === sound) {
+        soundRef.current = null
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (flippedCards.length !== 2) {
@@ -113,10 +147,12 @@ function MemoryGame() {
   useEffect(() => {
     if (isWon) {
       setIsRunning(false)
+      void soundRef.current?.play('complete', { volume: 0.8, force: true })
     }
   }, [isWon])
 
   const resetGame = () => {
+    void soundRef.current?.play('select', { volume: 0.55, force: true })
     setCards(createDeck())
     setFlippedCards([])
     setMatchedPairs(new Set())
@@ -146,12 +182,47 @@ function MemoryGame() {
       setIsRunning(true)
     }
 
+    if (flippedCards.length === 0) {
+      void soundRef.current?.play('select', { volume: 0.55 })
+    } else if (flippedCards.length === 1) {
+      const firstCard = cards[flippedCards[0]]
+
+      if (firstCard?.pairId === card.pairId) {
+        if (matchedPairs.size + 1 < cardSymbols.length) {
+          void soundRef.current?.play('success', { volume: 0.68 })
+        }
+      } else {
+        void soundRef.current?.play('error', { volume: 0.6 })
+      }
+    }
+
     if (flippedCards.length === 1) {
       setMoves((currentMoves) => currentMoves + 1)
     }
 
     setFlippedCards((currentCards) => [...currentCards, index])
   }
+
+  const handleSoundToggle = () => {
+    const sound = soundRef.current
+    if (!sound || !soundSupported) {
+      return
+    }
+
+    sound.toggle()
+    setSoundEnabled(sound.enabled)
+  }
+
+  const soundLabel = soundSupported
+    ? soundEnabled
+      ? '声音：开'
+      : '声音：关'
+    : '声音：不可用'
+  const soundTitle = soundSupported
+    ? soundEnabled
+      ? '关闭声音反馈'
+      : '开启声音反馈'
+    : '当前浏览器不支持 Web Audio 声音反馈'
 
   const statusText = isWon
     ? `全部配对完成！共 ${moves} 步，用时 ${formatTime(elapsedSeconds)}。`
@@ -168,6 +239,7 @@ function MemoryGame() {
       className="content-section memory-section reveal-section"
       id="memory"
       aria-labelledby="memory-title"
+      ref={sectionRef}
     >
       <div className="section-heading">
         <p className="section-kicker">Playground</p>
@@ -202,9 +274,23 @@ function MemoryGame() {
             <p aria-live="polite">{statusText}</p>
           </div>
 
-          <button className="button memory-reset" type="button" onClick={resetGame}>
-            {isWon ? '再玩一次' : '重新开始'}
-          </button>
+          <div className="memory-controls">
+            <button className="button memory-reset" type="button" onClick={resetGame}>
+              {isWon ? '再玩一次' : '重新开始'}
+            </button>
+            <button
+              className="sound-toggle"
+              id="memory-sound-toggle"
+              type="button"
+              aria-pressed={soundSupported ? soundEnabled : false}
+              disabled={!soundSupported}
+              title={soundTitle}
+              onClick={handleSoundToggle}
+            >
+              <span className="sound-toggle__icon" aria-hidden="true">♪</span>
+              <span>{soundLabel}</span>
+            </button>
+          </div>
         </div>
 
         <div className="memory-board" role="group" aria-label="记忆翻牌卡片">
